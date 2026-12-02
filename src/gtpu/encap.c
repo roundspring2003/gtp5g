@@ -130,7 +130,13 @@ struct sock *gtp5g_encap_enable(int fd, int type, struct gtp5g_dev *gtp){
     tuncfg.encap_rcv = gtp5g_encap_recv;
     tuncfg.encap_destroy = gtp5g_encap_disable_locked;
 
-    setup_udp_tunnel_sock(sock_net(sock->sk), sock, &tuncfg);
+    /* Match the UDP tunnel API exposed by the target kernel headers. */
+    setup_udp_tunnel_sock(sock_net(sk),
+        _Generic(&setup_udp_tunnel_sock,
+            void (*)(struct net *, struct sock *,
+                     struct udp_tunnel_sock_cfg *): sk,
+            default: sock),
+        &tuncfg);
 
 out_sock:
     release_sock(sock->sk);
